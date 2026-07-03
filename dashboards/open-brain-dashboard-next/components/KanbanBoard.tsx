@@ -20,7 +20,7 @@ import { KanbanCardModal } from "@/components/KanbanCardModal";
 const AUTO_ARCHIVE_DAYS = 30;
 
 async function apiUpdateKanban(
-  thoughtId: number,
+  thoughtId: string,
   updates: Record<string, unknown>
 ): Promise<void> {
   const res = await fetch("/api/kanban/update", {
@@ -112,10 +112,17 @@ export function KanbanBoard() {
     const { active, over } = event;
     if (!over) return;
 
-    const thoughtId = active.id as number;
-    const newStatus = over.id as string;
+    const thoughtId = String(active.id);
+    const overId = String(over.id);
 
-    // Find which column the thought is currently in
+    // over.id may be a column status or another card's thought id.
+    // Resolve to a status: prefer the column id, otherwise look up the target card's status.
+    const columnStatuses: string[] = [...KANBAN_STATUSES, "archived"];
+    const newStatus = columnStatuses.includes(overId)
+      ? overId
+      : thoughts.find((t) => t.id === overId)?.status ?? null;
+    if (!newStatus) return;
+
     const thought = thoughts.find((t) => t.id === thoughtId);
     if (!thought || thought.status === newStatus) return;
 
@@ -138,7 +145,7 @@ export function KanbanBoard() {
     });
   }
 
-  async function handlePriorityChange(thoughtId: number, newImportance: number) {
+  async function handlePriorityChange(thoughtId: string, newImportance: number) {
     previousThoughts.current = [...thoughts];
     setThoughts((prev) =>
       prev.map((t) =>
@@ -155,7 +162,7 @@ export function KanbanBoard() {
     }
   }
 
-  async function handleArchive(thoughtId: number) {
+  async function handleArchive(thoughtId: string) {
     previousThoughts.current = [...thoughts];
     setThoughts((prev) =>
       prev.map((t) =>
@@ -174,7 +181,7 @@ export function KanbanBoard() {
     }
   }
 
-  async function handleDelete(thoughtId: number) {
+  async function handleDelete(thoughtId: string) {
     previousThoughts.current = [...thoughts];
     setThoughts((prev) => prev.filter((t) => t.id !== thoughtId));
 
@@ -193,7 +200,7 @@ export function KanbanBoard() {
   }
 
   async function handleModalSave(
-    thoughtId: number,
+    thoughtId: string,
     updates: Record<string, unknown>
   ) {
     previousThoughts.current = [...thoughts];
